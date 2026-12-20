@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giveaway Draw</title>
+<style>
+body{margin:0;background:#101216;color:#eef0f3;font-family:system-ui,sans-serif;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem}
+.sub{color:#9aa3b2}
+.card{background:#1a1d23;border:1px solid #2b303a;border-radius:14px;padding:14px;margin-bottom:14px}
+label{display:block;font-weight:600;margin-bottom:6px}
+textarea,input[type=number]{width:100%;box-sizing:border-box;font:inherit;color:#eef0f3;background:#101216;border:1px solid #2b303a;border-radius:10px;padding:10px}
+textarea{min-height:150px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+small{display:block;color:#9aa3b2}
+.count{color:#9aa3b2;margin-top:6px}
+button{width:100%;font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;background:#2fb76c;color:#04170d}
+button:disabled{opacity:.5}
+.win{display:flex;gap:12px;padding:12px 0;border-top:1px solid #2b303a}
+.win:first-child{border-top:0}
+.place{font-size:1.6rem}
+.wid{font-weight:700;font-size:1.15rem;word-break:break-all}
+.wid.spin{color:#9aa3b2}
+.prize{color:#e8b04a;font-weight:600}
+.err{color:#ff7b6b;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+<h1>🎁 Giveaway Draw</h1>
+<p class="sub">Paste the Wanex Bet IDs, set the prizes, and press Start.</p>
+<div class="card">
+<label for="ids">Wanex Bet IDs (one per line)</label>
+<textarea id="ids"></textarea>
+<div class="count" id="count">0 participants</div>
+</div>
+<div class="card">
+<label>Prizes (ETB)</label>
+<div class="row">
+<div><small>1st</small><input id="p1" type="number" value="5000"></div>
+<div><small>2nd</small><input id="p2" type="number" value="1000"></div>
+<div><small>3rd</small><input id="p3" type="number" value="500"></div>
+</div>
+</div>
+<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="voice" type="checkbox" checked> Announce winners with voice</label>
+<button id="go" style="margin-top:10px">🎰 Start</button>
+<div class="err" id="err"></div>
+<div class="card" id="results" hidden></div>
+</main>
+<script>
+var ta=document.getElementById('ids'),countEl=document.getElementById('count'),
+go=document.getElementById('go'),err=document.getElementById('err'),res=document.getElementById('results');
+var medals=['🥇','🥈','🥉'],places=['1st','2nd','3rd'],spoken=['First','Second','Third'];
+function parse(){var seen={},out=[];ta.value.split(/[\s,;]+/).forEach(function(s){s=s.trim();if(s&&!seen[s]){seen[s]=1;out.push(s);}});return out;}
+function rnd(n){var a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n,x;do{crypto.getRandomValues(a);x=a[0];}while(x>=lim);return x%n;}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function say(t){try{if(!document.getElementById('voice').checked||!window.speechSynthesis)return;var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u);}catch(e){}}
+ta.addEventListener('input',function(){countEl.textContent=parse().length+' participants (duplicates removed)';});
+go.addEventListener('click',async function(){
+err.textContent='';
+var ids=parse();
+if(ids.length<3){err.textContent='At least 3 IDs are needed.';return;}
+go.disabled=true;
+try{if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(''));}}catch(e){}
+var prizes=['p1','p2','p3'].map(function(k){return document.getElementById(k).value;});
+var pool=ids.slice(),winners=[];
+for(var i=0;i<3;i++){var j=rnd(pool.length);winners.push(pool.splice(j,1)[0]);}
+res.hidden=false;res.textContent='';
+var idEls=[];
+for(var i=0;i<3;i++){
+var row=document.createElement('div');row.className='win';
+var pl=document.createElement('div');pl.className='place';pl.textContent=medals[i];
+var box=document.createElement('div');
+var w=document.createElement('div');w.className='wid spin';w.textContent='• • •';
+var pr=document.createElement('div');pr.className='prize';pr.textContent=places[i]+' — '+(prizes[i]||0)+' ETB';
+box.appendChild(w);box.appendChild(pr);row.appendChild(pl);row.appendChild(box);res.appendChild(row);
+idEls.push(w);
+}
+for(var i=0;i<3;i++){
+var t=Date.now();
+while(Date.now()-t<2200){idEls[i].textContent=ids[rnd(ids.length)];await sleep(70);}
+idEls[i].textContent=winners[i];
+idEls[i].className='wid';
+say(spoken[i]+' place. I D '+winners[i].split('').join(' ')+'. Prize: '+(prizes[i]||0)+' birr.');
+await sleep(i<2?6500:500);
+}
+go.disabled=false;
+go.textContent='🎰 Draw again';
+});
+</script>
+</body>
+</html>
