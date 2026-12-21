@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giveaway Entry V2</title>
+<style>
+body{margin:0;background:#101216;color:#eef0f3;font-family:system-ui,sans-serif;line-height:1.5}
+main{max-width:480px;margin:0 auto;padding:40px 16px}
+h1{font-size:1.6rem;margin:0 0 6px}
+.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#1a1d23;border:1px solid #2b303a;border-radius:14px;padding:16px}
+label{display:block;font-weight:600;margin-bottom:8px}
+input{width:100%;box-sizing:border-box;font:inherit;color:#eef0f3;background:#101216;border:1px solid #2b303a;border-radius:10px;padding:12px}
+button{width:100%;margin-top:12px;font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;background:#2fb76c;color:#04170d}
+button:disabled{opacity:.5}
+#msg{margin-top:12px;min-height:1.4em}
+.ok{color:#2fb76c}.bad{color:#ff7b6b}
+.note{color:#9aa3b2;font-size:.85rem;text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>🎁 Giveaway</h1>
+<p class="sub">Enter your Wanex Bet ID for a chance to win.</p>
+<div class="card" id="card">
+<label for="bid">Your Wanex Bet ID</label>
+<input id="bid" inputmode="text" autocomplete="off" placeholder="e.g. 12345678">
+<button id="send">Send</button>
+<div id="msg"></div>
+</div>
+<p class="note">You must be 18 or older to take part.</p>
+</main>
+<script type="module">
+const msg = document.getElementById('msg');
+const btn = document.getElementById('send');
