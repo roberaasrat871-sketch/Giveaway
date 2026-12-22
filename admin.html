@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giveaway Admin Lite</title>
+<style>
+body{margin:0;padding:16px;background:#101216;color:#eef;font-family:sans-serif}
+input,button{width:100%;box-sizing:border-box;font:inherit;padding:12px;margin:4px 0;border-radius:10px;border:0}
+input{background:#000;color:#fff}
+button{background:#2fb76c;font-weight:700}
+.alt{background:#333;color:#fff}.red{background:#b3372b;color:#fff}
+#st{min-height:22px;font-weight:700;color:#8f8}
+.w{font-size:22px;margin:10px 0}
+</style></head><body>
+<h2>Giveaway Admin</h2>
+<div id="st">Ready. Please log in.</div>
+<div id="lg">
+<input id="em" type="email" placeholder="Email">
+<input id="pw" type="password" placeholder="Password">
+<button id="b1">Log in</button>
+</div>
+<div id="pn" hidden>
+<h3>Participants: <span id="n">0</span> <span id="o"></span></h3>
+<button class="alt" id="b2">Refresh</button>
+<button class="alt" id="b3">Close / Open entries</button>
+<button class="red" id="b4">Clear all entries</button>
+<input id="p1" value="5000"><input id="p2" value="1000"><input id="p3" value="500">
+<button id="b5">START</button>
+<div id="r"></div>
+</div>
+<script>
+var K='AIzaSyBixQ_BtYI1xknPtO9RkV_pWBO5txLCXzM';
+var D='https://firestore.googleapis.com/v1/projects/giveaway100/databases/(default)/documents';
+var T=null,ids=[],isOpen=true,busy=false;
+function $(i){return document.getElementById(i)}
+function msg(t){$('st').textContent=t}
+function sp(t){try{var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function sl(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function rnd(n){var a=new Uint32Array(1),l=Math.floor(4294967296/n)*n,x;do{crypto.getRandomValues(a);x=a[0]}while(x>=l);return x%n}
+async function api(m,u,b){
+var h={'Content-Type':'application/json'};
+if(T)h.Authorization='Bearer '+T;
+var r=await fetch(u,{method:m,headers:h,body:b?JSON.stringify(b):undefined});
+var j={};try{j=await r.json()}catch(e){}
+if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);
+return j}
+async function load(){
+try{var s=await api('GET',D+'/config/state');
+isOpen=!(s.fields&&s.fields.open&&s.fields.open.booleanValue===false)}catch(e){isOpen=true}
+var a=[],p='';
+do{var j=await api('GET',D+'/entries?pageSize=300'+(p?'&pageToken='+p:''));
+(j.documents||[]).forEach(function(d){a.push(d.name.split('/').pop())});
+p=j.nextPageToken}while(p);
+ids=a;$('n').textContent=a.length;
+$('o').textContent=isOpen?'(OPEN)':'(CLOSED)'}
+$('b1').onclick=async function(){
+try{var r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+K,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value,returnSecureToken:true})});
+var j=await r.json();
+if(!r.ok)throw new Error(j.error.message);
+T=j.idToken;$('lg').hidden=true;$('pn').hidden=false;
+msg('Logged in');await load()}
+catch(e){msg('Login failed: '+e.message)}};
+$('b2').onclick=function(){load().then(function(){msg('Refreshed')}).catch(function(e){msg('Error: '+e.message)})};
+$('b3').onclick=function(){
+api('PATCH',D+'/config/state?updateMask.fieldPaths=open',{fields:{open:{booleanValue:!isOpen}}})
+.then(load).then(function(){msg(isOpen?'Entries OPEN':'Entries CLOSED')})
+.catch(function(e){msg('Error: '+e.message)})};
+$('b4').onclick=async function(){
+if(!confirm('Delete ALL entries?'))return;
+try{for(var i=0;i<ids.length;i++){msg('Deleting '+(i+1)+'/'+ids.length);
+await api('DELETE',D+'/entries/'+encodeURIComponent(ids[i]))}
+await load();msg('All entries cleared')}
+catch(e){msg('Error: '+e.message)}};
+$('b5').onclick=async function(){
+if(busy)return;
+try{await load()}catch(e){msg('Error: '+e.message);return}
+if(ids.length<3){msg('Need at least 3 entries');return}
+busy=true;msg('Drawing...');
+try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
+var pool=ids.slice(),win=[];
+for(var i=0;i<3;i++){win.push(pool.splice(rnd(pool.length),1)[0])}
+var pr=[$('p1').value,$('p2').value,$('p3').value];
+var nm=['First','Second','Third'],md=['1st','2nd','3rd'];
+var R=$('r');R.textContent='';
+for(var k=0;k<3;k++){
+var d=document.createElement('div');d.className='w';d.textContent=md[k]+': ...';R.appendChild(d);
+var t=Date.now();
+while(Date.now()-t<2200){d.textContent=md[k]+': '+ids[rnd(ids.length)];await sl(70)}
+d.textContent=md[k]+': '+win[k]+' - '+pr[k]+' ETB';
+sp(nm[k]+' place. I D '+win[k].split('').join(' ')+'. Prize: '+pr[k]+' birr.');
+await sl(k<2?6500:800)}
+busy=false;msg('Done')};
+</script></body></html>
