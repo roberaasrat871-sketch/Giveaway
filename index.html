@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giveaway Entry</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at top,#143324,#0b100f 60%);color:#f2f5f3;font-family:Arial,sans-serif}
+.card{width:100%;max-width:420px;background:#151e1a;border:1px solid #293a31;border-radius:20px;padding:26px 20px;text-align:center}
+.gift{font-size:56px}
+h1{margin:6px 0;font-size:26px;color:#e8bd55}
+p{color:#9aa9a1;font-size:14px;margin:6px 0 18px}
+input{width:100%;padding:15px;border-radius:12px;border:1px solid #293a31;background:#0b100f;color:#fff;font-size:17px;text-align:center}
+button{width:100%;margin-top:12px;padding:15px;border:0;border-radius:12px;background:#20c477;color:#06180f;font-weight:bold;font-size:16px}
+button:disabled{opacity:.5}
+#m{min-height:24px;margin-top:14px;font-weight:bold;font-size:14px}
+.ok{color:#5ff0a6}.er{color:#ff8b80}
+.prizes{display:flex;gap:8px;margin-bottom:18px}
+.prizes div{flex:1;background:#0d1511;border:1px solid #293a31;border-radius:12px;padding:10px 4px;font-size:12px;color:#9aa9a1}
+.prizes b{display:block;color:#e8bd55;font-size:16px;margin-top:3px}
+</style></head><body>
+<div class="card">
+<div class="gift">🎁</div>
+<h1>Giveaway</h1>
+<p>Enter your 1xBet ID for a chance to win.</p>
+<div class="prizes">
+<div>🥇 1st<b>5000</b></div>
+<div>🥈 2nd<b>1000</b></div>
+<div>🥉 3rd<b>500</b></div>
+</div>
+<input id="i" inputmode="numeric" autocomplete="off" placeholder="1xBet ID">
+<button id="b">ENTER GIVEAWAY</button>
+<div id="m"></div>
+</div>
+<script>
+var B='https://firestore.googleapis.com/v1/projects/giveaway100/databases/(default)/documents';
+var K='AIzaSyBixQ_BtYI1xknPtO9RkV_pWBO5txLCXzM';
+function $(x){return document.getElementById(x)}
+function say(t,c){var m=$('m');m.textContent=t;m.className=c}
+$('b').onclick=async function(){
+  var id=$('i').value.trim();
+  if(!/^[A-Za-z0-9_-]{3,30}$/.test(id)){say('Please enter a valid ID (3 to 30 characters).','er');return}
+  var b=$('b');b.disabled=true;say('Sending...','');
+  try{
+    var r=await fetch(B+'/entries?documentId='+encodeURIComponent(id)+'&key='+K,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{id:{stringValue:id}}})});
+    if(r.ok){say('✅ Your ID was received. Good luck!','ok');$('i').value=''}
+    else if(r.status===409){say('This ID is already entered.','er')}
+    else if(r.status===403){say('Entries are closed.','er')}
+    else{say('Something went wrong. Try again.','er')}
+  }catch(e){say('No connection. Try again.','er')}
+  b.disabled=false;
+};
+</script>
+</body></html>
